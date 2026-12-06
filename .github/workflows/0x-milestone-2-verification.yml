@@ -1,0 +1,24 @@
+name: 0x milestone 2 verification
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [ox-m2-test-base-20261206]
+jobs:
+  verify:
+    name: Verify delivery fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate expected delivery value
+        run: |
+          if ! grep -qx 'currency=USD' .0x-ci-proof/delivery.txt; then
+            echo '::error file=.0x-ci-proof/delivery.txt,line=1::Expected currency=USD.'
+            exit 1
+          fi
+          if ! grep -qx 'review-format=csv' .0x-ci-proof/delivery.txt; then
+            echo '::error file=.0x-ci-proof/delivery.txt,line=2::Expected review-format=csv.'
+            exit 1
+          fi
