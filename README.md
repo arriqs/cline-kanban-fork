@@ -35,14 +35,24 @@ A replacement for your IDE better suited for running many agents in parallel and
 </div>
 
 ### 1. Open kanban
-```bash
-# Run directly (no install required)
-npx kanban
+Run directly (no install required):
 
-# Or install globally
+```bash
+npx kanban
+```
+
+Or install globally:
+
+```bash
 npm i -g kanban
+```
+
+Then run:
+
+```bash
 kanban
 ```
+
 Run this from the root of any git repo. Kanban will detect your installed CLI agent and launch a local running webserver in your browser. No account or setup required, it works right out of the box.
 
 ### 2. Create tasks
