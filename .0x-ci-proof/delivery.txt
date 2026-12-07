@@ -1,2 +1,3 @@
-currency=EUR
+currency=USD
 review-format=csv
+reviewed-in-durable-handoff=yes
