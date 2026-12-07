@@ -1,3 +1,2 @@
-currency=USD
+currency=EUR
 review-format=csv
-review-verified=yes
