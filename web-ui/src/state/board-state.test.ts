@@ -571,4 +571,51 @@ describe("board dependency state", () => {
 		expect(updatedTask?.autoReviewEnabled).toBe(false);
 		expect(updatedTask?.autoReviewMode).toBe("commit");
 	});
+
+	it("generates unique task IDs when crypto.randomUUID collides repeatedly", () => {
+		vi.stubGlobal("crypto", {
+			randomUUID: () => "aaaaa-1111-2222-3333-444444444444",
+		});
+
+		let board = createInitialBoardData();
+		for (let index = 0; index < 20; index += 1) {
+			board = addTaskToColumn(board, "backlog", {
+				prompt: `Task ${index}`,
+				baseRef: "main",
+			});
+		}
+
+		const ids = board.columns.find((column) => column.id === "backlog")?.cards.map((card) => card.id) ?? [];
+		expect(ids).toHaveLength(20);
+		expect(new Set(ids).size).toBe(20);
+	});
+
+	it("assigns unique IDs to missing-ID cards during board normalization under collisions", () => {
+		vi.stubGlobal("crypto", {
+			randomUUID: () => "aaaaa-1111-2222-3333-444444444444",
+		});
+
+		const normalized = normalizeBoardData({
+			columns: [
+				{
+					id: "backlog",
+					cards: [
+						{ prompt: "Missing ID 1", baseRef: "main" },
+						{ prompt: "Missing ID 2", baseRef: "main" },
+					],
+				},
+				{
+					id: "in_progress",
+					cards: [{ id: "aaaaa", prompt: "Existing Task", baseRef: "main" }],
+				},
+			],
+			dependencies: [],
+		});
+
+		expect(normalized).not.toBeNull();
+		const allIds = normalized?.columns.flatMap((column) => column.cards.map((card) => card.id)) ?? [];
+		expect(allIds).toHaveLength(3);
+		expect(new Set(allIds).size).toBe(3);
+		expect(allIds).toContain("aaaaa");
+	});
 });
