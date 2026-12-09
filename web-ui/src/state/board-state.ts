@@ -1,5 +1,5 @@
 import type { DropResult } from "@hello-pangea/dnd";
-import { createShortTaskId } from "@runtime-task-id";
+import { createUniqueTaskId } from "@runtime-task-id";
 import * as runtimeTaskState from "@runtime-task-state";
 
 import { createInitialBoardData } from "@/data/board-data";
@@ -92,7 +92,7 @@ function normalizeTaskImages(rawImages: unknown): TaskImage[] | undefined {
 	return images.length > 0 ? images : undefined;
 }
 
-function normalizeCard(rawCard: unknown): BoardCard | null {
+function normalizeCard(rawCard: unknown, existingIds: Set<string>): BoardCard | null {
 	if (!rawCard || typeof rawCard !== "object") {
 		return null;
 	}
@@ -119,8 +119,11 @@ function normalizeCard(rawCard: unknown): BoardCard | null {
 
 	const now = Date.now();
 
+	const id = typeof card.id === "string" && card.id ? card.id : createUniqueTaskId(existingIds, createBrowserUuid);
+	existingIds.add(id);
+
 	return {
-		id: typeof card.id === "string" && card.id ? card.id : createShortTaskId(createBrowserUuid),
+		id,
 		prompt,
 		startInPlanMode: typeof card.startInPlanMode === "boolean" ? card.startInPlanMode : false,
 		autoReviewEnabled: typeof card.autoReviewEnabled === "boolean" ? card.autoReviewEnabled : false,
@@ -204,6 +207,26 @@ export function normalizeBoardData(rawBoard: unknown): BoardData | null {
 	const initial = createInitialBoardData();
 	const normalizedColumns = initial.columns.map((column) => ({ ...column, cards: [] as BoardCard[] }));
 	const columnById = new Map(normalizedColumns.map((column) => [column.id, column]));
+	const existingIds = new Set<string>();
+
+	for (const rawColumn of candidateColumns) {
+		if (!rawColumn || typeof rawColumn !== "object") {
+			continue;
+		}
+		const column = rawColumn as { id?: unknown; cards?: unknown };
+		if (typeof column.id !== "string" || !normalizeColumnId(column.id) || !Array.isArray(column.cards)) {
+			continue;
+		}
+		for (const rawCard of column.cards) {
+			if (!rawCard || typeof rawCard !== "object") {
+				continue;
+			}
+			const cardId = (rawCard as { id?: unknown }).id;
+			if (typeof cardId === "string" && cardId) {
+				existingIds.add(cardId);
+			}
+		}
+	}
 
 	for (const rawColumn of candidateColumns) {
 		if (!rawColumn || typeof rawColumn !== "object") {
@@ -222,7 +245,7 @@ export function normalizeBoardData(rawBoard: unknown): BoardData | null {
 			continue;
 		}
 		for (const rawCard of column.cards) {
-			const card = normalizeCard(rawCard);
+			const card = normalizeCard(rawCard, existingIds);
 			if (card) {
 				normalizedColumn.cards.push(card);
 			}
